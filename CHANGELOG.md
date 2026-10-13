@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Windows installer (`TwitchWatcher-vX.Y.Z-setup.exe`, Inno Setup): per-user install without administrator rights, Start menu and optional desktop shortcut, entry in *Installed apps*. Running a newer setup updates in place and first shuts the running app down cleanly; uninstalling asks before deleting the user data (default: keep). The zip stays available as the portable version.
+- The release pipeline builds the installer, smoke-tests it (silent install, run, silent uninstall, data kept) and adds it to `SHA256SUMS.txt`.
+
+### Fixed
+- The exe built on a machine (or CI cache) without a previously patched pkg binary had no icon: the icon is now injected before packaging.
+
 ## [2.1.0] - 2026-09-18
 
 ### Changed

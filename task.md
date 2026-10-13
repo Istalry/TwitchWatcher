@@ -37,6 +37,13 @@ Done items are kept as a record of what exists; unchecked items are the roadmap.
 - [x] **Docs**: README "Updating" section, `CLAUDE.md` "Releasing"
 - [ ] Manual, once `v2.0.0` is published: delete the old floating `Release` tag/release on GitHub
 
+## Windows installer (done)
+- [x] Inno Setup script `installer/TwitchWatcher.iss`: per-user, no admin, Start menu + optional desktop shortcut, EN/FR, fixed `AppId` for in-place updates
+- [x] Running app shut down cleanly through `/api/shutdown` before install / uninstall; uninstall asks before deleting `%APPDATA%\TwitchWatcher` (default keep)
+- [x] `build_exe.bat` step 6 (skipped without Inno Setup); release workflow builds + smoke-tests the setup, publishes it with the zip and in `SHA256SUMS.txt`
+- [x] Icon injected before `pkg` (cold builds had no icon)
+- [ ] Code signing (removes the SmartScreen warning) — needs a certificate
+
 ## Update-safe data (done)
 - [x] Data files in `%APPDATA%\TwitchWatcher` (packaged); files next to the exe are moved there on first launch; `portable.txt` keeps the old behaviour
 - [x] Unreadable `settings.json` is set aside (`.unreadable-<stamp>`) instead of overwritten; `schemaVersion` + `settings.json.bak` on migration

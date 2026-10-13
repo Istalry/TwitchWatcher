@@ -40,19 +40,29 @@ Unlike traditional bots that ban instantly, TwitchWatcher **queues suspicious me
 
 ## 🚀 Installation & Setup
 
-### Option 1: Easy Install (Recommended)
+### Option 1: Installer (Recommended)
 ![Easy Setup](resources/easySetup.png)
 Use this if you just want to run the app without touching code.
 
-1.  **Download** the latest `TwitchWatcher-vX.Y.Z-win-x64.zip` from the [Releases page](https://github.com/Istalry/TwitchWatcher/releases/latest).
-2.  **Extract All** contents to a folder.
-3.  **Run** `TwitchWatcher.exe`.
+1.  **Download** the latest `TwitchWatcher-vX.Y.Z-setup.exe` from the [Releases page](https://github.com/Istalry/TwitchWatcher/releases/latest).
+2.  **Run** it. No administrator rights are needed: the app goes to `%LOCALAPPDATA%\Programs\TwitchWatcher`, with a Start menu shortcut and (optionally) a desktop shortcut.
+3.  **Launch** TwitchWatcher (the last page of the installer can do it for you). A console window opens — that is the app; closing it stops TwitchWatcher.
 4.  **Configure**: the setup wizard opens in your browser. Pick the platforms you want (or skip and add them later in **Settings**), then choose your AI engine.
 
-### Updating
-Download the new zip and replace `TwitchWatcher.exe` — that's it. Your settings, user history and bans live in `%APPDATA%\TwitchWatcher`, not next to the exe, so they survive updates, moves and re-downloads. The dashboard shows a banner when a newer release is available (Settings → General to turn the check off).
+> [!NOTE]
+> The installer is not code-signed, so Windows SmartScreen may say *"Windows protected your PC"*. Click **More info → Run anyway**. You can check the download against `SHA256SUMS.txt` on the release page.
 
-> Coming from a version that kept `settings.json` next to the exe? The first launch moves it to `%APPDATA%\TwitchWatcher` automatically. Prefer a self-contained folder (USB stick)? Create an empty `portable.txt` next to the exe and the files stay there.
+**Portable alternative**: `TwitchWatcher-vX.Y.Z-win-x64.zip` contains the same `TwitchWatcher.exe` without an installer — extract it anywhere and run it.
+
+### Updating
+*   **Installer**: download the newer `…-setup.exe` and run it. If TwitchWatcher is running, the installer closes it properly first (your data is saved), then replaces the program.
+*   **Zip**: replace `TwitchWatcher.exe` with the new one.
+
+Either way your settings, rules, user history, sanction log and bans live in `%APPDATA%\TwitchWatcher`, not next to the exe, so they survive updates, moves, re-downloads and switching between the zip and the installer. The dashboard shows a banner when a newer release is available (Settings → General to turn the check off).
+
+**Uninstalling** (Settings → Apps → TwitchWatcher): the uninstaller asks whether to also delete your settings and history; the default is **No**, so a later reinstall picks everything up again.
+
+> Coming from a version that kept `settings.json` next to the exe? The first launch moves it to `%APPDATA%\TwitchWatcher` automatically. Prefer a self-contained folder (USB stick)? Use the zip and create an empty `portable.txt` next to the exe: the files then stay there (copy them to `%APPDATA%\TwitchWatcher` if you later switch to the installer).
 
 ### Option 2: Developer Setup (From Source)
 Use this if you want to modify the code.

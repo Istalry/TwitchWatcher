@@ -69,59 +69,65 @@ jobs:
           key: pkg-node22-win-x64-${{ hashFiles('server/package-lock.json') }}
           restore-keys: pkg-node22-win-x64-
 
-      - name: Server — package exe and inject icon
+      # The icon is injected into pkg's cached Node binary, so it must run BEFORE package.
+      - name: Server — inject icon and package exe
         working-directory: server
         run: |
-          npm run package
           npm run icon
-          Get-Item dist/TwitchWatcher.exe | Format-List Name, Length
+          npm run package
+          Get-Item dist/TwitchWatcher.exe, dist/TwitchWatcher.ico | Format-List Name, Length
 
       # --- Smoke test -----------------------------------------------------
       - name: Smoke test the executable
-        working-directory: server/dist
+        run: ./scripts/smoke-test.ps1 -Exe server/dist/TwitchWatcher.exe -ExpectedVersion $env:APP_VERSION
+
+      # --- Installer --------------------------------------------------------
+      - name: Build the installer (Inno Setup)
         run: |
-          $env:NO_BROWSER = '1'
-          $env:NO_UPDATE_CHECK = '1'
-          $proc = Start-Process -FilePath (Resolve-Path ./TwitchWatcher.exe) -PassThru -RedirectStandardOutput smoke.log -RedirectStandardError smoke.err
-          $ready = $false
-          for ($i = 0; $i -lt 30; $i++) {
-            Start-Sleep -Seconds 1
-            try {
-              $status = Invoke-RestMethod -Uri http://localhost:3000/api/setup/status -TimeoutSec 2
-              $ready = $true
-              break
-            } catch {}
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) {
+            $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
           }
-          if (-not $ready) {
-            Get-Content smoke.log, smoke.err -ErrorAction SilentlyContinue
-            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-            Write-Error 'The exe did not answer on :3000 within 30 s'
-            exit 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           }
-          $info = Invoke-RestMethod -Uri http://localhost:3000/api/system/info -TimeoutSec 5
-          Write-Host "Running version $($info.version), data dir $($info.dataDir), setup complete: $($status.isSetupComplete)"
-          if ($info.version -ne $env:APP_VERSION) {
-            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-            Write-Error "Exe reports version $($info.version), expected $env:APP_VERSION"
-            exit 1
-          }
-          Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/shutdown -TimeoutSec 5 | Out-Null
-          if (-not $proc.WaitForExit(10000)) {
-            Stop-Process -Id $proc.Id -Force
-            Write-Error 'The exe did not exit after /api/shutdown'
-            exit 1
-          }
-          Get-Content smoke.log
+          & $iscc "/DAppVersion=$env:APP_VERSION" installer/TwitchWatcher.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item "server/dist/TwitchWatcher-$env:VERSION-setup.exe" | Format-List Name, Length
+
+      - name: Smoke test the installer (install, run, uninstall)
+        run: |
+          $setup = Resolve-Path "server/dist/TwitchWatcher-$env:VERSION-setup.exe"
+          $installDir = Join-Path $env:LOCALAPPDATA 'Programs\TwitchWatcher'
+          $dataDir = Join-Path $env:APPDATA 'TwitchWatcher'
+
+          $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/MERGETASKS=!desktopicon', '/LOG=install.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content install.log; Write-Error "Setup exited with $($p.ExitCode)"; exit 1 }
+          if (-not (Test-Path "$installDir\TwitchWatcher.exe")) { Get-Content install.log; Write-Error "TwitchWatcher.exe not found in $installDir"; exit 1 }
+
+          ./scripts/smoke-test.ps1 -Exe "$installDir\TwitchWatcher.exe" -ExpectedVersion $env:APP_VERSION
+          $hadData = Test-Path $dataDir
+
+          Start-Process -FilePath "$installDir\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          for ($i = 0; $i -lt 30 -and (Test-Path "$installDir\TwitchWatcher.exe"); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path "$installDir\TwitchWatcher.exe") { Write-Error 'Uninstall left TwitchWatcher.exe behind'; exit 1 }
+          if ($hadData -and -not (Test-Path $dataDir)) { Write-Error "Silent uninstall removed the user data in $dataDir"; exit 1 }
+          Write-Host "Installer smoke test passed (data dir kept: $hadData)."
 
       # --- Package --------------------------------------------------------
-      - name: Create the release archive
+      - name: Create the release archive and checksums
         run: |
           $name = "TwitchWatcher-$env:VERSION-win-x64"
           New-Item -ItemType Directory -Path $name | Out-Null
           Copy-Item server/dist/TwitchWatcher.exe, README.md, LICENSE, CHANGELOG.md $name
           Compress-Archive -Path "$name/*" -DestinationPath "$name.zip"
-          $hash = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower()
-          "$hash  $name.zip" | Out-File -Encoding ascii SHA256SUMS.txt
+          $setup = "TwitchWatcher-$env:VERSION-setup.exe"
+          Copy-Item "server/dist/$setup" $setup
+          $lines = foreach ($file in "$name.zip", $setup) {
+            "$((Get-FileHash $file -Algorithm SHA256).Hash.ToLower())  $file"
+          }
+          $lines | Out-File -Encoding ascii SHA256SUMS.txt
           Get-Content SHA256SUMS.txt
 
       - name: Extract release notes from CHANGELOG.md
@@ -136,5 +142,6 @@ jobs:
           body_path: RELEASE_NOTES.md
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
+            TwitchWatcher-${{ github.ref_name }}-setup.exe
             TwitchWatcher-${{ github.ref_name }}-win-x64.zip
             SHA256SUMS.txt

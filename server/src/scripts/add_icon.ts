@@ -10,6 +10,7 @@ import * as path from 'path';
  * every exe pkg builds from it afterwards carries the icon. Idempotent.
  */
 const PNG_PATH = path.resolve(__dirname, '../../../client/public/logo.png');
+const ICO_OUT = path.resolve(__dirname, '../../dist/TwitchWatcher.ico'); // SetupIconFile of installer/TwitchWatcher.iss
 const TARGET = { nodeRange: 'node22', platform: 'win', arch: 'x64' }; // keep in sync with package.json "pkg.targets"
 
 async function main() {
@@ -24,6 +25,9 @@ async function main() {
 
     console.log(`Converting ${PNG_PATH} to ICO...`);
     const icoBuffer = await pngToIco(PNG_PATH);
+    fs.mkdirSync(path.dirname(ICO_OUT), { recursive: true });
+    fs.writeFileSync(ICO_OUT, icoBuffer);
+    console.log('Wrote', ICO_OUT);
 
     const exe = ResEdit.NtExecutable.from(fs.readFileSync(exePath));
     const res = ResEdit.NtExecutableResource.from(exe);
