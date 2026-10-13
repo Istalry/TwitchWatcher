@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-10-13
+
 ### Added
 - Windows installer (`TwitchWatcher-vX.Y.Z-setup.exe`, Inno Setup): per-user install without administrator rights, Start menu and optional desktop shortcut, entry in *Installed apps*. Running a newer setup updates in place and first shuts the running app down cleanly; uninstalling asks before deleting the user data (default: keep). The zip stays available as the portable version.
 - The release pipeline builds the installer, smoke-tests it (silent install, run, silent uninstall, data kept) and adds it to `SHA256SUMS.txt`.
@@ -59,6 +61,7 @@ All notable changes to this project are documented here. The format follows
 - The false-positive learning loop; Dismiss now only clears the card.
 - The `.env` configuration path.
 
-[Unreleased]: https://github.com/Istalry/TwitchWatcher/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/Istalry/TwitchWatcher/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Istalry/TwitchWatcher/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Istalry/TwitchWatcher/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Istalry/TwitchWatcher/releases/tag/v2.0.0
