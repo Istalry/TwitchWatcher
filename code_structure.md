@@ -31,7 +31,8 @@ src/
 │   ├── updateManifest.ts     # Public key + signature check of update.json
 │   ├── updateSource.ts       # Download, hash check, "installed by the setup?" detection, test feed
 │   ├── updateHelper.ts       # PowerShell helper: wait for exit → setup → relaunch
-│   ├── requestGuard.ts       # Refuses requests that do not come from the dashboard page
+│   ├── requestGuard.ts       # Keeps other websites out: host + origin checks, OAuth state
+│   ├── lanAddress.ts         # The address behind the QR code
 │   ├── shutdown.ts           # The app's only shutdown path (flush, disconnect, exit)
 │   ├── authService.ts        # Twitch OAuth
 │   ├── googleAuth.ts         # Google OAuth (YouTube Data API)

@@ -118,6 +118,7 @@ We take security seriously. Here is how your data is handled:
 *   **Encrypted Storage**: Your sensitive credentials (API Keys, Client Secrets, OAuth tokens) are **encrypted** using **AES-256-GCM** before being written to disk. The decryption key is generated dynamically based on your specific machine, meaning the config file cannot be read if copied to another computer.
 *   **Local Only**: Settings are stored in `settings.json` in `%APPDATA%\TwitchWatcher` (next to the exe with `portable.txt`; in `server/` when running from source). The path is shown in Settings → General.
 *   **Never silently lost**: if the file can't be read (e.g. copied from another machine), it is set aside as `settings.json.unreadable-<date>` instead of being overwritten, and a `settings.json.bak` is kept whenever the format is upgraded.
+*   **Closed to other websites**: the app refuses requests that come from another website open in your browser. It has no password though: anyone on your local network who opens its address has full control, so use it on networks you trust.
 *   **Git Ignored**: This settings file is explicitly listed in `.gitignore`.
 *   **Data Privacy**: Chat logs and user history are also stored in local JSON files. No data is sent to us.
 
@@ -165,6 +166,8 @@ Want to use your iPad or Phone as a moderation deck?
 2.  On the dashboard, look for the **Remote Access** button (bottom left).
 3.  Scan the **QR Code**.
 4.  You now have full control from your mobile device!
+
+The dashboard answers at this PC's IP address, at `localhost` and at the PC's name. If it says *"TwitchWatcher only answers at the address of this PC"*, use the address under the QR code.
 
 ---
 

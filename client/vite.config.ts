@@ -7,9 +7,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      // Backend routes live under /api and /auth on the Express server.
-      '/api': { target: 'http://localhost:3000', changeOrigin: true },
-      '/auth': { target: 'http://localhost:3000', changeOrigin: true },
+      // Backend routes live under /api and /auth on the Express server. Keep `changeOrigin` off (Vite's
+      // string shorthand turns it on): the server compares Host with Origin to refuse other websites.
+      '/api': { target: 'http://localhost:3000', changeOrigin: false },
+      '/auth': { target: 'http://localhost:3000', changeOrigin: false },
     }
   },
   test: {

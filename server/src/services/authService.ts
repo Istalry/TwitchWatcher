@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { settingsStore } from '../store/settings';
+import { OAUTH_STATE } from './requestGuard';
 
 export const TWITCH_REDIRECT_URI = 'http://localhost:3000/auth/twitch/callback';
 
@@ -25,6 +26,7 @@ export const authService = {
             client_id: settings.clientId,
             redirect_uri: TWITCH_REDIRECT_URI,
             response_type: 'code',
+            state: OAUTH_STATE,
             scope: scopes.join(' '),
         });
         return `https://id.twitch.tv/oauth2/authorize?${params.toString()}`;

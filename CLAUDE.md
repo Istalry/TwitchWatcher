@@ -132,7 +132,7 @@ POST /api/system/update (no parameters; services/requestGuard.ts)
 - **`canInstallUpdate`** is true only when our installer's uninstall entry (HKCU, by AppId) names the exe's own folder, the folder is writable and there is no `portable.txt`. Everything else gets "View release".
 - **`UPDATE_PUBLIC_KEY`** (`updateManifest.ts`) is what installed copies trust. Change it only in a release signed with the old key. The private key is the `UPDATE_SIGNING_KEY` Actions secret, with a backup outside the repo; losing it means no installed copy can update itself again.
 - **`PKG_EXECPATH`**: pkg adds it to every child process, and an exe that inherits its own path there runs its first switch as a script and dies. The helper clears it before the relaunch.
-- **`isDashboardRequest()`** requires an `Origin` equal to the host, and a host that is an IP address, `localhost` or the PC's name (DNS rebinding). CORS is open on the rest of the API, so use this guard for any new route another website must not trigger.
+- **`isDashboardRequest()`** is stricter than the guard every route has (see "Access control"): the request must carry an `Origin` equal to the host.
 - **`--updated`** is added on relaunch: the server waits 15 s for the open page before opening a browser tab.
 - Client: `hooks/useAppUpdate.ts` reloads the page when `bootId` changes after an install, or when the version changes; `updateNotice.ts` picks the one message `UpdateBanner.tsx` shows. `index.html` is served `no-store` so the reload gets the new build.
 
@@ -143,6 +143,14 @@ Uses a test identity (own AppId, folders and port 3999), so a real install is sa
 3. Start the installed exe with `PORT=3999` and `--update-feed=http://127.0.0.1:<port>` (only loopback `http://` is accepted, and the signature is still checked).
 4. Click **Update and restart**. Then replace `update.json.sig` with a throwaway key's signature: the update must be refused with nothing downloaded.
 5. Uninstall the test app and delete `%APPDATA%\TwitchWatcher Update Test`.
+
+### Access control (`services/requestGuard.ts`)
+There is no login and the server listens on every interface, because phones use the dashboard through the QR code. Two middlewares at the top of `server.ts` keep other websites out; there is no CORS policy, so never add the `cors` package back:
+- **Host** (every route): an IP address, `localhost`, or this PC's name, alone or with a local ending such as `.local`, `.lan` or `*.ts.net`. This blocks DNS rebinding.
+- **Origin** (`/api`): when present, it must equal the host. Without it, only `Sec-Fetch-Site: cross-site | same-site` is refused. **Never require either header on reads**: phones on plain-http addresses send neither, nor do the installer and `smoke-test.ps1`.
+- `/auth/*/callback` must return `OAUTH_STATE`, a per-run secret sent to Twitch and Google.
+- The Vite proxy needs `changeOrigin: false` written out: the string shorthand turns it on, and every write from the dev page gets a 403.
+- `services/lanAddress.ts` picks the QR code's address: it skips unconnected adapters (169.254.x.x) and VPN tunnels (/32 netmask).
 
 ### API conventions
 All routes in `src/server.ts` under `/api/*` plus `/auth/{twitch,youtube}[/callback]`. JSON responses `{ success: true, ... }` or `{ error }`. Users are addressed by URL-encoded key `platform:userId`. `POST /api/setup` and `PUT /api/settings` return `nextAuthUrl` when an enabled platform still needs OAuth; the callbacks chain Twitch → YouTube → `/`. `/api/debug/message` and `/api/debug/flag` take a `platform` and go through the real pipeline (debug flags use role `broadcaster` so the AI doesn't double-flag them). Other routes worth knowing: `GET /api/system/info` (version, data dir, update state), `POST /api/system/update` (dashboard only), `GET /api/sanctions?limit=` + `POST /api/sanctions/:id/revert`, `POST /api/actions/:id/hold`, `POST /api/users/prune`, `POST /api/settings/export` (returns the `.twbackup` as an attachment) + `POST /api/settings/import { password, data }` (replaces settings, reconnects platforms, returns `nextAuthUrl`). `/api/status` carries `sanctions.today` and `auto { enabled, scheduled }`.

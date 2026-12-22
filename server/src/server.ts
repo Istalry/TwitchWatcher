@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import os from 'os';
 import path from 'path';
 import fs from 'fs';
@@ -25,13 +24,24 @@ import { platformRegistry, isPlatform } from './platforms/registry';
 import { updateChecker } from './services/updateCheck';
 import { updateInstaller, updateSnapshot } from './services/updateInstallerInstance';
 import { UPDATED_SWITCH } from './services/updateHelper';
-import { isDashboardRequest } from './services/requestGuard';
+import { lanAddress } from './services/lanAddress';
+import { OAUTH_STATE, isDashboardRequest, isFromAnotherSite, isLocalHost } from './services/requestGuard';
 import { shutdown } from './services/shutdown';
 import { APP_VERSION } from './version';
 import { DATA_DIR } from './paths';
 
 const app = express();
-app.use(cors());
+
+// Before anything else: no page from another website gets past these two. See requestGuard.ts.
+app.use((req, res, next) => {
+    if (isLocalHost(req.headers.host, os.hostname())) return next();
+    res.status(403).type('text/plain').send('TwitchWatcher only answers at the address of this PC. Open http://localhost:3000, or scan the QR code of the dashboard from another device.');
+});
+app.use('/api', (req, res, next) => {
+    if (!isFromAnotherSite(req.headers)) return next();
+    res.status(403).json({ error: 'Refused: this request comes from another website.' });
+});
+
 app.use(express.json());
 
 /** Changes at every start: lets an open dashboard notice that the server restarted. */
@@ -131,6 +141,8 @@ app.get('/api/status', async (req, res) => {
 
 // --- AUTH ROUTES ---
 
+const STALE_SIGN_IN = 'This sign-in was not started from the running TwitchWatcher. Go back to the dashboard and click Connect again.';
+
 app.get('/auth/twitch', (req, res) => {
     const settings = settingsStore.get().platforms.twitch;
     if (!settings.clientId) {
@@ -140,7 +152,8 @@ app.get('/auth/twitch', (req, res) => {
 });
 
 app.get('/auth/twitch/callback', async (req, res) => {
-    const { code, error } = req.query;
+    const { code, error, state } = req.query;
+    if (state !== OAUTH_STATE) return res.status(400).send(STALE_SIGN_IN);
 
     if (error) {
         return res.status(400).send(`Authentication failed: ${error}`);
@@ -167,7 +180,8 @@ app.get('/auth/youtube', (req, res) => {
 });
 
 app.get('/auth/youtube/callback', async (req, res) => {
-    const { code, error } = req.query;
+    const { code, error, state } = req.query;
+    if (state !== OAUTH_STATE) return res.status(400).send(STALE_SIGN_IN);
 
     if (error) {
         return res.status(400).send(`Authentication failed: ${error}`);
@@ -440,21 +454,8 @@ app.post('/api/system/update', (req, res) => {
     res.status(202).json({ success: true, ...updateSnapshot() });
 });
 
-app.get('/api/system/network', (req, res) => {
-    const nets = os.networkInterfaces();
-    let localIp = 'localhost';
-
-    for (const name of Object.keys(nets)) {
-        for (const net of nets[name] || []) {
-            const familyV4Value = typeof net.family === 'string' ? 'IPv4' : 4;
-            if (net.family === familyV4Value && !net.internal) {
-                localIp = net.address;
-                break;
-            }
-        }
-        if (localIp !== 'localhost') break;
-    }
-    res.json({ ip: localIp });
+app.get('/api/system/network', async (req, res) => {
+    res.json({ ip: await lanAddress() ?? 'localhost' });
 });
 
 // Google Model Listing

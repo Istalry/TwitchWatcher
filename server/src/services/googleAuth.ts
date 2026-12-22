@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { settingsStore } from '../store/settings';
+import { OAUTH_STATE } from './requestGuard';
 
 export const YOUTUBE_REDIRECT_URI = 'http://localhost:3000/auth/youtube/callback';
 const SCOPES = ['https://www.googleapis.com/auth/youtube.force-ssl'];
@@ -13,6 +14,7 @@ export const googleAuth = {
             client_id: settings.clientId,
             redirect_uri: YOUTUBE_REDIRECT_URI,
             response_type: 'code',
+            state: OAUTH_STATE,
             scope: SCOPES.join(' '),
             access_type: 'offline', // we need a refresh token
             prompt: 'consent',      // Google only returns a refresh token when consent is (re)shown

@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- **Other websites can no longer reach the app.** Until now, a page open in the same browser could read the settings, OAuth tokens and API keys included, and change them. The API now refuses requests from any other website, and answers only at this PC's own addresses. The dashboard, on this PC or on a phone through the QR code, works as before.
+- Twitch and YouTube sign-ins are tied to the running app, so another page cannot connect it to a different account.
+
+### Fixed
+- The QR code could show an address that phones cannot reach, such as an inactive VPN adapter (`169.254.…`). It now uses the address of the real network.
+
 ## [2.3.0] - 2026-12-22
 
 **On 2.2.0 or older, install this version by hand once:** download `TwitchWatcher-v2.3.0-setup.exe` below and run it. Later versions then install from the dashboard.
