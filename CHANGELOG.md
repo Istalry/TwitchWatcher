@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-22
+
 ### Security
 - **Other websites can no longer reach the app.** Until now, a page open in the same browser could read the settings, OAuth tokens and API keys included, and change them. The API now refuses requests from any other website, and answers only at this PC's own addresses. The dashboard, on this PC or on a phone through the QR code, works as before.
 - Twitch and YouTube sign-ins are tied to the running app, so another page cannot connect it to a different account.
@@ -83,7 +85,8 @@ All notable changes to this project are documented here. The format follows
 - The false-positive learning loop; Dismiss now only clears the card.
 - The `.env` configuration path.
 
-[Unreleased]: https://github.com/Istalry/TwitchWatcher/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/Istalry/TwitchWatcher/compare/v2.3.1...HEAD
+[2.3.1]: https://github.com/Istalry/TwitchWatcher/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/Istalry/TwitchWatcher/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Istalry/TwitchWatcher/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Istalry/TwitchWatcher/compare/v2.0.0...v2.1.0
