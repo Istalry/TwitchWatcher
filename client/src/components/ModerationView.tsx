@@ -47,7 +47,7 @@ export function ModerationView({ messages, actions, platforms, streamConnected, 
     }
 
     return (
-        <div className="h-[calc(100vh-8rem)] flex flex-col">
+        <div className="h-[calc(100vh-8rem-var(--banners,0px))] flex flex-col">
             {/* Mobile / narrow: toggle between the two panes */}
             <div className="lg:hidden flex gap-2 mb-4" role="tablist" aria-label="Moderation panes">
                 <PaneButton active={pane === 'chat'} onClick={() => setPane('chat')} icon={<MessageSquare size={16} />}>Chat</PaneButton>

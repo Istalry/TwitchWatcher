@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Settings } from '../components/Settings';
 import { DEFAULT_PLATFORM_SETTINGS, type AppSettings } from '../types';
+import { makeSystemInfo } from './fixtures';
 
 const baseSettings: AppSettings = {
     schemaVersion: 2,
@@ -44,7 +45,7 @@ beforeEach(() => {
 
 describe('Settings — links and general', () => {
     it('loads the link policy and allowlist from the server', async () => {
-        render(<Settings info={{ version: '2.0.0', dataDir: 'C:\\Users\\me\\AppData\\Roaming\\TwitchWatcher', update: null }} />);
+        render(<Settings info={makeSystemInfo({ dataDir: 'C:\\Users\\me\\AppData\\Roaming\\TwitchWatcher' })} />);
 
         await waitFor(() => expect(screen.getByRole('radio', { name: /Suppress/ })).toHaveAttribute('aria-checked', 'true'));
         expect(screen.getByLabelText(/Allowed domains/)).toHaveValue('youtube.com');

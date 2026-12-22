@@ -1,4 +1,4 @@
-import { type ChatMessage, type ChatUser, type PendingAction, type Platform, type PlatformStatus } from '../types';
+import { type ChatMessage, type ChatUser, type PendingAction, type Platform, type PlatformStatus, type SystemInfo, type UpdateState } from '../types';
 
 export const capsFull = { ban: true, timeout: true, unban: true, deleteMessage: true };
 export const capsNone = { ban: false, timeout: false, unban: false, deleteMessage: false };
@@ -49,4 +49,10 @@ export const makeUser = (over: Partial<ChatUser> = {}): ChatUser => ({
     notes: [],
     status: 'active',
     ...over,
+});
+
+export const makeUpdateState = (over: Partial<UpdateState> = {}): UpdateState => ({ phase: 'idle', version: null, percent: 0, error: null, ...over });
+
+export const makeSystemInfo = (over: Partial<SystemInfo> = {}): SystemInfo => ({
+    version: '2.3.0', dataDir: 'C:\\data', bootId: 'first', update: null, canInstallUpdate: true, updateState: makeUpdateState(), ...over,
 });

@@ -481,7 +481,7 @@ export function Settings({ status = EMPTY_STATUS, info = null, onSaved }: Props)
                             {info?.dataDir ?? '…'}
                         </div>
                         <p className="text-[11px] text-zinc-500 mt-2">
-                            Holds <code>settings.json</code> (encrypted), <code>users.json</code>, <code>bans.json</code> and <code>sanctions.json</code>. It survives updates: just replace the exe.
+                            Holds <code>settings.json</code> (encrypted), <code>users.json</code>, <code>bans.json</code> and <code>sanctions.json</code>. It survives updates.
                             {info?.version ? ` Running v${info.version}.` : ''}
                         </p>
                     </div>

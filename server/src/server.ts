@@ -8,7 +8,6 @@ import axios from 'axios';
 import open from 'open';
 
 import { historyStore } from './store/history';
-import { banRegistry } from './store/banRegistry';
 import { sanctionLog } from './store/sanctionLog';
 import { executeSanction, requestFromAction, revertSanction, unbanUser } from './services/sanctions';
 import { autoExecutor } from './services/autoExecutorInstance';
@@ -24,6 +23,10 @@ import { analysisQueue } from './services/analysisQueue';
 import { chatHub } from './services/chatHub';
 import { platformRegistry, isPlatform } from './platforms/registry';
 import { updateChecker } from './services/updateCheck';
+import { updateInstaller, updateSnapshot } from './services/updateInstallerInstance';
+import { UPDATED_SWITCH } from './services/updateHelper';
+import { isDashboardRequest } from './services/requestGuard';
+import { shutdown } from './services/shutdown';
 import { APP_VERSION } from './version';
 import { DATA_DIR } from './paths';
 
@@ -31,8 +34,22 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+/** Changes at every start: lets an open dashboard notice that the server restarted. */
+const BOOT_ID = crypto.randomUUID();
+/** Set once a dashboard talks to this run of the server. */
+let dashboardSeen = false;
+app.use('/api', (req, res, next) => {
+    dashboardSeen = true;
+    next();
+});
+
+// index.html names the client build to load, so a page that reloads after an update must not get a cached one.
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
 // Serve static files from 'public' directory (Client Build)
-app.use(express.static(path.join(__dirname, '../public')));
+app.use(express.static(path.join(__dirname, '../public'), {
+    setHeaders: (res, file) => { if (path.basename(file) === 'index.html') res.set(NO_STORE); },
+}));
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -324,15 +341,22 @@ app.get('/api/chat/stream', (req, res) => {
     const onMessage = (msg: ChatMessage) => send('message', msg);
     const onAction = (evt: ActionEvent) => send('action', evt);
 
+    const onUpdate = () => send('update', systemInfo());
+
     chatHub.on('message', onMessage);
     actionQueue.on('change', onAction);
+    updateInstaller.on('change', onUpdate);
+    updateChecker.on('change', onUpdate);
     const ping = setInterval(() => res.write(': ping\n\n'), 15000);
     send('ready', { pending: actionQueue.getPending().length });
+    onUpdate();
 
     req.on('close', () => {
         clearInterval(ping);
         chatHub.off('message', onMessage);
         actionQueue.off('change', onAction);
+        updateInstaller.off('change', onUpdate);
+        updateChecker.off('change', onUpdate);
     });
 });
 
@@ -341,13 +365,7 @@ app.get('/api/chat/stream', (req, res) => {
 app.post('/api/shutdown', (req, res) => {
     console.log('Shutdown requested...');
     res.json({ message: 'Server shutting down...' });
-    setTimeout(async () => {
-        historyStore.flush();
-        banRegistry.flush();
-        sanctionLog.flush();
-        await platformRegistry.disconnectAll();
-        process.exit(0);
-    }, 1000);
+    setTimeout(() => shutdown(), 1000);
 });
 
 // --- DEBUG ---
@@ -407,8 +425,19 @@ app.post('/api/debug/flag', (req, res) => {
 
 // --- SYSTEM ---
 
+const systemInfo = () => ({ version: APP_VERSION, dataDir: DATA_DIR, bootId: BOOT_ID, ...updateSnapshot() });
+
 app.get('/api/system/info', (req, res) => {
-    res.json({ version: APP_VERSION, dataDir: DATA_DIR, update: updateChecker.available() });
+    res.json(systemInfo());
+});
+
+// Installs the release the last check found. Takes nothing from the request on purpose: no version, URL or path.
+app.post('/api/system/update', (req, res) => {
+    if (!isDashboardRequest(req.headers, os.hostname())) {
+        return res.status(403).json({ error: 'Updates can only be started from the dashboard, opened by address (for example http://localhost:3000).' });
+    }
+    void updateInstaller.install(); // progress and failures reach the page over the stream
+    res.status(202).json({ success: true, ...updateSnapshot() });
 });
 
 app.get('/api/system/network', (req, res) => {
@@ -581,7 +610,7 @@ app.get('*', (req, res) => {
             'No built client found in server/public. In development open the Vite dev server (http://localhost:5173); for a packaged build run build_exe.bat.'
         );
     }
-    res.sendFile(indexPath);
+    res.sendFile(indexPath, { headers: NO_STORE });
 });
 
 /** Purges inactive users at startup and once a day (settings.retentionDays, 0 = never). */
@@ -593,6 +622,21 @@ const startRetentionSweep = () => {
     };
     sweep();
     setInterval(sweep, 24 * 60 * 60 * 1000).unref();
+};
+
+const AFTER_UPDATE_WAIT_MS = 15_000;
+
+/** Opens the dashboard, unless the page that started an update is still open and has reconnected by itself. */
+const openDashboard = async (url: string) => {
+    if (process.argv.includes(UPDATED_SWITCH)) {
+        await new Promise(r => setTimeout(r, AFTER_UPDATE_WAIT_MS));
+        if (dashboardSeen) return;
+    }
+    try {
+        await open(url);
+    } catch (e) {
+        console.error('Failed to open browser:', e);
+    }
 };
 
 const start = async () => {
@@ -607,11 +651,7 @@ const start = async () => {
 
             // Auto-open browser (set NO_BROWSER=1 to skip, e.g. when a dev client is already open)
             if (!process.env.NO_BROWSER && !process.argv.includes('--no-browser')) {
-                try {
-                    await open(url);
-                } catch (e) {
-                    console.error('Failed to open browser:', e);
-                }
+                void openDashboard(url);
             }
 
             if (settingsStore.get().isSetupComplete) {

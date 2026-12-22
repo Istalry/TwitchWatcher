@@ -210,7 +210,19 @@ export interface UpdateInfo {
 export interface SystemInfo {
     version: string;
     dataDir: string;
+    /** Changes at every server start. */
+    bootId: string;
     update: UpdateInfo | null;
+    /** True for a copy installed by the setup; a zip or a development run links to the release instead. */
+    canInstallUpdate: boolean;
+    updateState: UpdateState;
+}
+
+export interface UpdateState {
+    phase: 'idle' | 'downloading' | 'installing' | 'failed' | 'updated';
+    version: string | null;
+    percent: number;
+    error: string | null;
 }
 
 export const EMPTY_STATUS: SystemStatus = {

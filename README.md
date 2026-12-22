@@ -55,10 +55,15 @@ Use this if you just want to run the app without touching code.
 **Portable alternative**: `TwitchWatcher-vX.Y.Z-win-x64.zip` contains the same `TwitchWatcher.exe` without an installer — extract it anywhere and run it.
 
 ### Updating
-*   **Installer**: download the newer `…-setup.exe` and run it. If TwitchWatcher is running, the installer closes it properly first (your data is saved), then replaces the program.
-*   **Zip**: replace `TwitchWatcher.exe` with the new one.
+*   **Installer**: when the dashboard says a new version is available, click **Update and restart**. TwitchWatcher downloads it, closes, installs it and starts again; the page reconnects by itself. Moderation is paused for up to a minute, and cards still waiting in the queue are cleared (you are asked first).
+*   **Zip**: click **View release** in the banner, download the new zip and replace `TwitchWatcher.exe`.
 
-Either way your settings, rules, user history, sanction log and bans live in `%APPDATA%\TwitchWatcher`, not next to the exe, so they survive updates, moves, re-downloads and switching between the zip and the installer. The dashboard shows a banner when a newer release is available (Settings → General to turn the check off).
+> [!IMPORTANT]
+> **On 2.2.0 or older?** Those versions cannot update themselves. Download the latest `…-setup.exe` and run it once; later updates are one click.
+
+Every update is signed. TwitchWatcher checks the signature and the file's hash before running anything, and refuses a release that was not signed with its key.
+
+Either way your settings, rules, user history, sanction log and bans live in `%APPDATA%\TwitchWatcher`, not next to the exe, so they survive updates, moves, re-downloads and switching between the zip and the installer. Turn the daily check off in Settings → General.
 
 **Uninstalling** (Settings → Apps → TwitchWatcher): the uninstaller asks whether to also delete your settings and history; the default is **No**, so a later reinstall picks everything up again.
 
@@ -172,4 +177,5 @@ Want to use your iPad or Phone as a moderation deck?
 *   **"Twitch Auth Failed"**: Double-check your Client ID and Secret, and ensure the Redirect URL in Twitch Console matches `http://localhost:3000/auth/twitch/callback`.
 *   **"YouTube: Channel is not live"**: The app only attaches to an active live stream; it retries every minute. You can also paste a specific video ID in the YouTube settings.
 *   **"TikTok: Not live"**: TikTok can only be watched while that account is streaming; the app retries every minute.
+*   **"Could not update to …"**: the banner gives the reason, and **Try again** repeats the update. `update.log` and `setup.log` in `%APPDATA%\TwitchWatcher\updates` have the details. Running the newer `…-setup.exe` by hand always works too.
 *   **"The wizard came back after an update"**: the app couldn't read your `settings.json`. Look for `settings.json.unreadable-*` in `%APPDATA%\TwitchWatcher` — it is your old file, untouched.

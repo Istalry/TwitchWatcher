@@ -1,23 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { type ActionEvent, type ChatMessage } from '../types';
+import { type ActionEvent, type ChatMessage, type SystemInfo } from '../types';
 
 const MAX_MESSAGES = 500;
 
 interface Options {
     enabled: boolean;
     onAction?: (event: ActionEvent) => void;
+    /** Sent on every (re)connection and whenever an update is found or moves on. */
+    onSystemInfo?: (info: SystemInfo) => void;
 }
 
 /**
  * Subscribes to the server's SSE feed (`/api/chat/stream`): live chat messages from
  * every platform plus action-queue changes. Backfills from `/api/chat/recent` on connect.
  */
-export function useChatStream({ enabled, onAction }: Options) {
+export function useChatStream({ enabled, onAction, onSystemInfo }: Options) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [connected, setConnected] = useState(false);
     const onActionRef = useRef(onAction);
+    const onSystemInfoRef = useRef(onSystemInfo);
     useEffect(() => {
         onActionRef.current = onAction;
+        onSystemInfoRef.current = onSystemInfo;
     });
 
     useEffect(() => {
@@ -41,6 +45,9 @@ export function useChatStream({ enabled, onAction }: Options) {
         });
         source.addEventListener('action', (evt: MessageEvent) => {
             onActionRef.current?.(JSON.parse(evt.data) as ActionEvent);
+        });
+        source.addEventListener('update', (evt: MessageEvent) => {
+            onSystemInfoRef.current?.(JSON.parse(evt.data) as SystemInfo);
         });
         source.onerror = () => setConnected(false); // EventSource reconnects on its own
 

@@ -65,7 +65,15 @@ Done items are kept as a record of what exists; unchecked items are the roadmap.
 - [x] **AI bench**: `npm run bench:ai`, `bench/dataset.json` (EN + FR, `[slur]` placeholders), provider / prompt overrides
 - [x] **Server tests** of the pipeline through dependency injection (`AnalysisQueue`, `AutoExecutor`, routing, flood breaker, rules, sanction log, retention, backup)
 
+## v2.3 — One-click updates (done)
+- [x] Release workflow signs `update.json` (version, setup, size, SHA-256) with Ed25519 and verifies it against the public key in the source
+- [x] **Update and restart**: signature → download → hash → normal shutdown → silent setup → relaunch, failures reported in the dashboard
+- [x] Zip, `portable.txt` and development copies offer **View release** only
+- [x] Dashboard reconnects and reloads after the restart; no second browser tab
+- [x] End-to-end test under a separate identity (`scripts/build-test-update.mjs`)
+
 ## Known limitations / ideas
+- [ ] The action queue is lost on restart, updates included (the dashboard asks first)
 - [ ] `gemma3:4b` reads French idioms literally ("ce son il tue", "la maj 1 . 3" → threat); try a few-shot block per language or a larger default model — measure with `npm run bench:ai --lang fr`
 - [ ] Bench: add a `--runs N` option to average out the model's non-determinism
 - [ ] Sanction log: filter by source / platform, export as CSV

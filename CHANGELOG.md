@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+**On 2.2.0 or older, install this version by hand once:** download `TwitchWatcher-v2.3.0-setup.exe` below and run it. Later versions then install from the dashboard.
+
+### Added
+- **One-click updates**: the banner's **Update and restart** downloads the new version, installs it and starts TwitchWatcher again with the same launch switches. The open dashboard shows the progress, reconnects by itself and loads the new version. Settings, history and logs are kept.
+- **Signed releases**: each release carries `update.json` (version, file name, size, SHA-256) and `update.json.sig`, an Ed25519 signature made by the release workflow. TwitchWatcher installs nothing that is not signed with its own key.
+- A failed update says why and offers **Try again**; the previous version keeps running, or starts again.
+- Updating asks for confirmation while cards are waiting, because a restart empties the queue.
+
+### Changed
+- The zip and development copies show **View release** instead of **Update and restart**: only a copy installed by the setup can update itself.
+- **Later** hides the update banner until the dashboard is opened again, instead of forever for that version.
+- Banners no longer cover the page on narrow screens.
+
 ## [2.2.0] - 2026-10-13
 
 ### Added

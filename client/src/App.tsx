@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useRef } from 'react'
+import { useCallback, useEffect, useState, useRef, type CSSProperties } from 'react'
 import { UserList } from './components/UserList';
 import { Sidebar, MobileNav, type TabId } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
@@ -6,15 +6,15 @@ import { SanctionLog } from './components/SanctionLog';
 import { Settings } from './components/Settings';
 import { SetupPage } from './components/SetupPage';
 import { ModerationView } from './components/ModerationView';
+import { UpdateBanner } from './components/UpdateBanner';
+import { useAppUpdate } from './hooks/useAppUpdate';
 import { useChatStream } from './hooks/useChatStream';
-import { EMPTY_STATUS, PLATFORMS, type ActionEvent, type PendingAction, type ChatUser, type Platform, type SystemInfo, type SystemStatus } from './types';
+import { EMPTY_STATUS, PLATFORMS, type ActionEvent, type PendingAction, type ChatUser, type Platform, type SystemStatus } from './types';
 import { PLATFORM_META } from './platformMeta';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bug } from 'lucide-react';
 import { Power } from 'lucide-react';
 import './styles/neo.css';
-
-const DISMISSED_UPDATE_KEY = 'tw.dismissedUpdate';
 
 function App() {
   const [isSetupComplete, setIsSetupComplete] = useState<boolean | null>(null); // null = loading
@@ -23,14 +23,7 @@ function App() {
   const [users, setUsers] = useState<ChatUser[]>([]);
   const [isShuttingDown, setIsShuttingDown] = useState(false);
   const [systemStatus, setSystemStatus] = useState<SystemStatus>(EMPTY_STATUS);
-  const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
-  const [dismissedUpdate, setDismissedUpdate] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(DISMISSED_UPDATE_KEY);
-    } catch {
-      return null;
-    }
-  });
+  const [bannersHeight, setBannersHeight] = useState(0);
 
   // Debug State
   const [debugUser, setDebugUser] = useState('TrollUser');
@@ -50,14 +43,9 @@ function App() {
       .catch(() => setIsSetupComplete(false)); // Assume false if fail
   }, []);
 
-  // Version, data folder and update availability: cheap, refreshed occasionally (the update check itself runs server-side).
-  useEffect(() => {
-    if (isSetupComplete !== true) return;
-    const load = () => fetch('/api/system/info').then(res => res.json()).then(setSystemInfo).catch(() => {});
-    load();
-    const timer = setInterval(load, 5 * 60 * 1000);
-    return () => clearInterval(timer);
-  }, [isSetupComplete]);
+  // Version, data folder and updates (the check and the install run server-side).
+  const appUpdate = useAppUpdate({ enabled: isSetupComplete === true });
+  const { info: systemInfo, installing } = appUpdate;
 
   // Action-queue changes arrive over the SSE stream, so the queue never waits for a poll.
   const handleActionEvent = useCallback((evt: ActionEvent) => {
@@ -67,7 +55,7 @@ function App() {
     });
   }, []);
 
-  const { messages, connected: streamConnected } = useChatStream({ enabled: isSetupComplete === true, onAction: handleActionEvent });
+  const { messages, connected: streamConnected } = useChatStream({ enabled: isSetupComplete === true, onAction: handleActionEvent, onSystemInfo: appUpdate.receive });
 
   const fetchData = useCallback(async () => {
     if (shutdownRef.current) return;
@@ -91,12 +79,12 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (isSetupComplete) {
+    if (isSetupComplete && !installing) {
       fetchData();
       const interval = setInterval(fetchData, 2000);
       return () => clearInterval(interval);
     }
-  }, [isSetupComplete, fetchData]);
+  }, [isSetupComplete, installing, fetchData]);
 
   if (isSetupComplete === null) {
     return <div className="min-h-screen bg-[#09090b] flex items-center justify-center text-white">Loading...</div>;
@@ -172,6 +160,13 @@ function App() {
     }
   };
 
+  const handleUpdate = () => {
+    const waiting = actions.length;
+    // The queue lives in memory: a restart empties it.
+    if (waiting > 0 && !confirm(`${waiting === 1 ? '1 card is' : `${waiting} cards are`} still waiting in the queue. Updating restarts TwitchWatcher and clears the queue. Update now?`)) return;
+    void appUpdate.install();
+  };
+
   const sendDebugMessage = async () => {
     await fetch('/api/debug/message', {
       method: 'POST',
@@ -206,30 +201,26 @@ function App() {
     );
   }
 
-  const update = systemInfo?.update && systemInfo.update.latestVersion !== dismissedUpdate ? systemInfo.update : null;
-  const dismissUpdate = () => {
-    if (!update) return;
-    setDismissedUpdate(update.latestVersion);
-    try {
-      localStorage.setItem(DISMISSED_UPDATE_KEY, update.latestVersion);
-    } catch {
-      // private mode: the banner simply comes back on the next load
-    }
-  };
-  const bannerCount = (systemStatus.ai.floodActive ? 1 : 0) + (update ? 1 : 0);
-  const mainPadding = bannerCount === 0 ? 'pt-24' : bannerCount === 1 ? 'pt-32' : 'pt-40';
-
   const inputClass = "w-full bg-zinc-800 border-2 border-transparent rounded-xl p-5 text-white font-bold focus:border-zinc-600 focus:outline-none transition-all placeholder:text-zinc-600 shadow-inner";
 
   return (
-    <div className="min-h-screen w-full bg-[#09090b] text-white font-inter flex relative overflow-hidden">
+    // --banners: height of the notices under the top bar, subtracted from the full-height panels.
+    <div style={{ '--banners': `${bannersHeight}px` } as CSSProperties} className="min-h-screen w-full bg-[#09090b] text-white font-inter flex relative overflow-hidden">
       <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} version={systemInfo?.version} />
       <MobileNav activeTab={activeTab} setActiveTab={setActiveTab} />
 
       <div className="flex-1 flex flex-col md:ml-64 relative">
-        <Topbar onShutdown={handleShutdown} status={systemStatus} update={update} onDismissUpdate={dismissUpdate} />
+        <Topbar onShutdown={handleShutdown} status={systemStatus} paused={installing} onBannersResize={setBannersHeight}>
+          <UpdateBanner
+            notice={appUpdate.notice}
+            currentVersion={systemInfo?.version}
+            stalled={appUpdate.stalled}
+            onInstall={handleUpdate}
+            onDismiss={appUpdate.dismiss}
+          />
+        </Topbar>
 
-        <main className={`flex-1 px-4 md:px-8 pb-24 md:pb-8 overflow-y-auto custom-scrollbar relative z-0 ${mainPadding}`}>
+        <main inert={installing} className={`flex-1 px-4 md:px-8 pb-24 md:pb-8 pt-[calc(6rem+var(--banners))] overflow-y-auto custom-scrollbar relative z-0 transition-opacity ${installing ? 'opacity-40' : ''}`}>
           <AnimatePresence mode="wait">
             {activeTab === 'moderation' && (
               <motion.div
@@ -259,7 +250,7 @@ function App() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -10 }}
                 transition={{ duration: 0.2 }}
-                className="h-[calc(100vh-8rem)]"
+                className="h-[calc(100vh-8rem-var(--banners,0px))]"
               >
                 <UserList users={users} platforms={systemStatus.platforms} onDeleteUser={handleDeleteUser} />
               </motion.div>
@@ -272,7 +263,7 @@ function App() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -10 }}
                 transition={{ duration: 0.2 }}
-                className="h-[calc(100vh-8rem)]"
+                className="h-[calc(100vh-8rem-var(--banners,0px))]"
               >
                 <SanctionLog platforms={systemStatus.platforms} onReverted={fetchData} />
               </motion.div>

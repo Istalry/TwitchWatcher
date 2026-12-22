@@ -1,19 +1,31 @@
-import { AlertTriangle, Download, Power, X, Zap } from 'lucide-react';
-import { PLATFORMS, type SystemStatus, type UpdateInfo } from '../types';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { AlertTriangle, Power, Zap } from 'lucide-react';
+import { PLATFORMS, type SystemStatus } from '../types';
 import { PLATFORM_META } from '../platformMeta';
 
 interface TopbarProps {
     onShutdown: () => void;
     status: SystemStatus;
-    /** Newer release to advertise; the parent hides it once dismissed. */
-    update?: UpdateInfo | null;
-    onDismissUpdate?: () => void;
+    /** The server is being replaced: nothing here can work until it is back. */
+    paused?: boolean;
+    /** Banners under the bar, after the flood warning. */
+    children?: ReactNode;
+    /** Total height of the banners in pixels, so the page can make room for them. */
+    onBannersResize?: (height: number) => void;
 }
 
-export function Topbar({ onShutdown, status, update = null, onDismissUpdate }: TopbarProps) {
+export function Topbar({ onShutdown, status, paused = false, children, onBannersResize }: TopbarProps) {
     const { ai, platforms } = status;
     const enabled = PLATFORMS.filter(p => platforms[p]?.enabled);
-    const showUpdate = !!update;
+
+    const bannersRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const el = bannersRef.current;
+        if (!el || !onBannersResize || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => onBannersResize(el.offsetHeight));
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [onBannersResize]);
 
     // Online but the last analysis failed → amber, with the error as tooltip.
     const aiState: 'ok' | 'warn' | 'off' = !ai.online ? 'off' : ai.lastError || ai.floodActive ? 'warn' : 'ok';
@@ -34,14 +46,14 @@ export function Topbar({ onShutdown, status, update = null, onDismissUpdate }: T
 
     return (
         <>
-            <header className="h-16 fixed top-0 right-0 left-0 md:left-64 bg-[#09090b]/80 backdrop-blur-xl border-b border-[#27272a] z-20 flex items-center justify-between gap-2 px-4 md:px-8">
+            <header inert={paused} className="h-16 fixed top-0 right-0 left-0 md:left-64 bg-[#09090b]/80 backdrop-blur-xl border-b border-[#27272a] z-20 flex items-center justify-between gap-2 px-4 md:px-8">
                 <div className="flex items-center gap-4">
                     <h1 className="text-xl font-black italic tracking-tighter text-purple-500">
                         Twitch<span className="text-white">Watcher</span>
                     </h1>
                 </div>
 
-                <div className="flex items-center gap-2 md:gap-3 min-w-0">
+                <div className={`flex items-center gap-2 md:gap-3 min-w-0 transition-opacity ${paused ? 'opacity-40' : ''}`}>
                     {/* AI Status (text collapses to the dot on phones) */}
                     <div title={aiTitle} className={`flex items-center gap-2 px-2 md:px-3 py-1 rounded-full border ${aiClasses}`}>
                         <div className={`w-2 h-2 rounded-full ${aiDot}`} />
@@ -108,26 +120,15 @@ export function Topbar({ onShutdown, status, update = null, onDismissUpdate }: T
                 </div>
             </header>
 
-            {(ai.floodActive || showUpdate) && (
-                <div className="fixed top-16 right-0 left-0 md:left-64 z-20 flex flex-col">
-                    {ai.floodActive && (
-                        <div className="bg-amber-500/10 border-b border-amber-500/20 text-amber-300 text-xs font-bold px-8 py-2 flex items-center gap-2">
-                            <AlertTriangle size={14} />
-                            The AI is flagging {ai.flagRate !== null ? Math.round(ai.flagRate * 100) : '50+'}% of chat — the threshold was raised temporarily. Consider a lower sensitivity or a different model in Settings.
-                        </div>
-                    )}
-                    {showUpdate && update && (
-                        <div role="status" className="bg-emerald-500/10 border-b border-emerald-500/20 text-emerald-300 text-xs font-bold px-8 py-2 flex items-center gap-3">
-                            <Download size={14} />
-                            <span>Update available: v{update.latestVersion}. Your settings and history are kept when you replace the exe.</span>
-                            <a href={update.url} target="_blank" rel="noreferrer" className="underline hover:text-white">Download</a>
-                            <button onClick={onDismissUpdate} aria-label="Dismiss update notice" className="ml-auto text-emerald-300/70 hover:text-white">
-                                <X size={14} />
-                            </button>
-                        </div>
-                    )}
-                </div>
-            )}
+            <div ref={bannersRef} className="fixed top-16 right-0 left-0 md:left-64 z-20 flex flex-col bg-[#09090b]">
+                {ai.floodActive && (
+                    <div className="bg-amber-500/10 border-b border-amber-500/20 text-amber-300 text-xs font-bold px-8 py-2 flex items-center gap-2">
+                        <AlertTriangle size={14} />
+                        The AI is flagging {ai.flagRate !== null ? Math.round(ai.flagRate * 100) : '50+'}% of chat — the threshold was raised temporarily. Consider a lower sensitivity or a different model in Settings.
+                    </div>
+                )}
+                {children}
+            </div>
         </>
     );
 }

@@ -37,6 +37,12 @@ jobs:
           }
           "APP_VERSION=$tagVersion" | Out-File -FilePath $env:GITHUB_ENV -Append
 
+      # Fails before the long build when the secret is missing or is not the key installed copies trust.
+      - name: Check the update signing key
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node scripts/update-manifest.mjs check-key
+
       # --- Client ---------------------------------------------------------
       - name: Client — install
         working-directory: client
@@ -130,6 +136,17 @@ jobs:
           $lines | Out-File -Encoding ascii SHA256SUMS.txt
           Get-Content SHA256SUMS.txt
 
+      - name: Sign the update manifest
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node scripts/update-manifest.mjs sign $env:APP_VERSION "TwitchWatcher-$env:VERSION-setup.exe"
+
+      # A separate run without the key, on the files that will be published.
+      - name: Verify the update manifest
+        run: |
+          node scripts/update-manifest.mjs verify $env:APP_VERSION .
+          Get-Content update.json
+
       - name: Extract release notes from CHANGELOG.md
         run: |
           node scripts/changelog-section.mjs $env:APP_VERSION > RELEASE_NOTES.md
@@ -145,3 +162,6 @@ jobs:
             TwitchWatcher-${{ github.ref_name }}-setup.exe
             TwitchWatcher-${{ github.ref_name }}-win-x64.zip
             SHA256SUMS.txt
+            update.json
+            update.json.sig
+          fail_on_unmatched_files: true

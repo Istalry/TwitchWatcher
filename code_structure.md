@@ -27,6 +27,12 @@ src/
 │   ├── autoExecutor.ts       # Timers for cards with autoExecuteAt (auto mode); autoExecutorInstance.ts wires it
 │   ├── backup.ts             # Password-encrypted settings export / import (.twbackup)
 │   ├── updateCheck.ts        # GitHub Releases check (daily)
+│   ├── updateInstaller.ts    # One-click update state machine (injected deps); updateInstallerInstance.ts wires it
+│   ├── updateManifest.ts     # Public key + signature check of update.json
+│   ├── updateSource.ts       # Download, hash check, "installed by the setup?" detection, test feed
+│   ├── updateHelper.ts       # PowerShell helper: wait for exit → setup → relaunch
+│   ├── requestGuard.ts       # Refuses requests that do not come from the dashboard page
+│   ├── shutdown.ts           # The app's only shutdown path (flush, disconnect, exit)
 │   ├── authService.ts        # Twitch OAuth
 │   ├── googleAuth.ts         # Google OAuth (YouTube Data API)
 │   └── ai/                   # AIService (fail-open + lastError), providers (with overrides), promptBuilder
@@ -56,6 +62,7 @@ src/
 │   ├── SanctionLog.tsx     # Log tab: journal with Undo
 │   ├── RulesEditor.tsx     # Settings → Moderation → Rules
 │   ├── BackupPanel.tsx     # Settings → General → Backup (export / import)
+│   ├── UpdateBanner.tsx    # Update states: available, downloading, installing, failed, updated
 │   ├── PlatformBadge.tsx   # TW / YT / TT badge
 │   ├── platforms/          # Twitch/YouTube/TikTok config cards (wizard + settings)
 │   ├── Sidebar.tsx         # Desktop nav + MobileNav bottom bar

@@ -30,7 +30,7 @@ TwitchWatcher is a local, AI-powered auto-moderation dashboard for live streamer
     - **AI Configuration**: Switch providers, models, and set the AI system language.
     - **Sanctions**: Customize default timeout duration.
     - **Data Management**: One-click option to clear all user data or delete specific user history.
-    - **General**: Update check against GitHub Releases (opt-out), the location of the data folder (`%APPDATA%\TwitchWatcher`, kept across updates), user-log retention and a password-encrypted settings backup (export / import, restorable on another machine).
+    - **General**: Update check against GitHub Releases (opt-out; installed copies update in one click, signature-checked), the location of the data folder (`%APPDATA%\TwitchWatcher`, kept across updates), user-log retention and a password-encrypted settings backup (export / import, restorable on another machine).
 
 ### 3. Connectivity & Access
 - **Network Access**: Launch with `--host` to access the dashboard from any device on your local network.
