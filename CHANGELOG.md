@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-22
+
 **On 2.2.0 or older, install this version by hand once:** download `TwitchWatcher-v2.3.0-setup.exe` below and run it. Later versions then install from the dashboard.
 
 ### Added
@@ -74,7 +76,8 @@ All notable changes to this project are documented here. The format follows
 - The false-positive learning loop; Dismiss now only clears the card.
 - The `.env` configuration path.
 
-[Unreleased]: https://github.com/Istalry/TwitchWatcher/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/Istalry/TwitchWatcher/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/Istalry/TwitchWatcher/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Istalry/TwitchWatcher/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Istalry/TwitchWatcher/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Istalry/TwitchWatcher/releases/tag/v2.0.0
